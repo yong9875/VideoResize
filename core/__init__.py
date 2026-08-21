@@ -1,0 +1,1 @@
+"""VideoResize core engine package."""

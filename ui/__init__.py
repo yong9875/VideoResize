@@ -1,0 +1,1 @@
+"""VideoResize UI components package."""

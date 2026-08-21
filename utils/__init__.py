@@ -1,0 +1,1 @@
+"""VideoResize utilities package."""

@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.class
+*.so
+
+# Virtual Environments
+.env
+.venv
+env/
+venv/
+ENV/
+
+# Build artifacts and compiled files
+build/
+dist/
+build_temp/
+*.egg-info/
+*.spec
+
+# Third-party binaries (FFmpeg)
+ffmpeg/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# IDEs and Editors
+.vscode/
+.idea/
+
+# Local config
+.videoresize.json
+
+# Temp downloads
+ffmpeg_temp/
+ffmpeg.zip
+output_*.mp4
+
+# Video files
+*.mp4
+*.mp3
+*.mkv
+*.avi
+*.mov
