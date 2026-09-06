@@ -22,6 +22,7 @@ from core.presets import (
     VIDEO_FORMATS,
 )
 from ui.theme import COLORS, FONTS, PADDING
+from utils.helpers import normalize_time_str
 
 CONFIG_FILE = os.path.expanduser("~/.videoresize.json")
 
@@ -236,17 +237,27 @@ class SettingsPanel(customtkinter.CTkFrame):
         
         self._lbl_start = customtkinter.CTkLabel(parent, text="开始时间:", font=FONTS["body"], text_color=COLORS["text_secondary"])
         self._start_entry = customtkinter.CTkEntry(
-            parent, textvariable=self._start_time_var, placeholder_text="00:00:00 (时:分:秒)", font=FONTS["mono"],
-            fg_color=COLORS["bg_medium"], border_color=COLORS["border"], text_color=COLORS["text_primary"], width=160
+            parent, textvariable=self._start_time_var, placeholder_text="00:00:00 (留空为片头)", font=FONTS["mono"],
+            fg_color=COLORS["bg_medium"], border_color=COLORS["border"], text_color=COLORS["text_primary"], width=220
         )
         self._trim_widgets.extend([(self._lbl_start, 0, 0), (self._start_entry, 0, 1)])
         
         self._lbl_end = customtkinter.CTkLabel(parent, text="结束时间:", font=FONTS["body"], text_color=COLORS["text_secondary"])
         self._end_entry = customtkinter.CTkEntry(
-            parent, textvariable=self._end_time_var, placeholder_text="00:00:00 (时:分:秒)", font=FONTS["mono"],
-            fg_color=COLORS["bg_medium"], border_color=COLORS["border"], text_color=COLORS["text_primary"], width=160
+            parent, textvariable=self._end_time_var, placeholder_text="00:00:14 (留空为片尾)", font=FONTS["mono"],
+            fg_color=COLORS["bg_medium"], border_color=COLORS["border"], text_color=COLORS["text_primary"], width=220
         )
         self._trim_widgets.extend([(self._lbl_end, 1, 0), (self._end_entry, 1, 1)])
+
+        trim_hint = customtkinter.CTkLabel(
+            parent,
+            text="💡 说明：格式为 时:分:秒 (如 00:00:14 代表前14秒，也可直接填纯秒数如 14)\n开始时间留空默认从 00:00:00 开始；结束时间留空默认截取到视频结束",
+            font=FONTS["small"],
+            text_color=COLORS["text_dim"],
+            justify="left",
+            anchor="w",
+        )
+        self._trim_widgets.append((trim_hint, 2, 1))
 
     def _build_advanced_elements(self) -> None:
         parent = self._adv_frame
@@ -421,8 +432,8 @@ class SettingsPanel(customtkinter.CTkFrame):
             "split_method": "parts" if self._split_method_var.get() == "按等份数量" else "duration",
             "split_duration": SPLIT_DURATIONS.get(self._split_duration_var.get(), 300),
             "split_parts": self._get_split_parts(),
-            "start_time": self._start_time_var.get(),
-            "end_time": self._end_time_var.get(),
+            "start_time": normalize_time_str(self._start_time_var.get()),
+            "end_time": normalize_time_str(self._end_time_var.get()),
             "trim_enabled": trim_enabled,
         }
 

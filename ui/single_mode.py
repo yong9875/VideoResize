@@ -19,6 +19,7 @@ from ui.progress_panel import ProgressPanel
 from ui.settings_panel import SettingsPanel
 from ui.theme import COLORS, FONTS, PADDING
 from core.presets import VIDEO_FORMATS, VIDEO_CODECS, AUDIO_CODECS, AUDIO_TRACK_MODES, RESOLUTIONS, FRAME_RATES
+from utils.helpers import parse_time, ensure_unique_filename
 
 # Video file-type filter for the open dialog
 _VIDEO_FILETYPES = [
@@ -252,8 +253,26 @@ class SingleModeFrame(customtkinter.CTkScrollableFrame):
 
         # Validate trim times if enabled
         if settings.get("process_mode") == "截取片段 (Trim)":
-            if not settings.get("start_time") and not settings.get("end_time"):
-                messagebox.showwarning("输入错误", "请设置截取的开始或结束时间。")
+            start_raw = settings.get("start_time", "").strip()
+            end_raw = settings.get("end_time", "").strip()
+            if not start_raw and not end_raw:
+                messagebox.showwarning("输入提示", "请至少设置截取的开始时间或结束时间。")
+                return
+            try:
+                start_sec = parse_time(start_raw) if start_raw else 0.0
+            except Exception:
+                messagebox.showwarning("格式错误", f"开始时间格式无法识别: '{start_raw}'\n请输入如 00:00:14 或纯数字秒数 14")
+                return
+            try:
+                end_sec = parse_time(end_raw) if end_raw else None
+            except Exception:
+                messagebox.showwarning("格式错误", f"结束时间格式无法识别: '{end_raw}'\n请输入如 00:00:20 或纯数字秒数 20")
+                return
+            if end_sec is not None and end_sec <= start_sec:
+                messagebox.showwarning(
+                    "时间错误",
+                    f"结束时间 ({end_raw}) 必须大于开始时间 ({start_raw or '00:00:00'})。\n\n如需截取前 14 秒，请将开始时间设为 00:00:00，结束时间设为 00:00:14。"
+                )
                 return
 
         if self._engine is None:
@@ -297,7 +316,10 @@ class SingleModeFrame(customtkinter.CTkScrollableFrame):
             if not ext.startswith("."):
                 ext = "." + ext
             base_name = os.path.splitext(filename)[0]
-            output_path = os.path.join(output_dir, base_name + ext)
+            target_path = os.path.join(output_dir, base_name + ext)
+            if os.path.abspath(target_path) == os.path.abspath(input_path):
+                target_path = os.path.join(output_dir, f"{base_name}_out{ext}")
+            output_path = ensure_unique_filename(target_path)
 
             # Resolve display names to ffmpeg values
             resolved = self._resolve_settings(settings)

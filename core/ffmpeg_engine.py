@@ -274,6 +274,21 @@ class FFmpegEngine:
         """
         # 获取总时长用于计算进度及按份数切割 / Get total duration for progress and splitting
         total_duration_s: Optional[float] = self._media_info.get_duration(input_path)
+        expected_duration_s: Optional[float] = total_duration_s
+
+        if settings.get("process_mode") == "截取片段 (Trim)" or settings.get("trim_enabled"):
+            try:
+                from utils.helpers import parse_time
+                s_val = settings.get("start_time")
+                e_val = settings.get("end_time")
+                s_sec = parse_time(str(s_val)) if s_val else 0.0
+                if e_val:
+                    e_sec = parse_time(str(e_val))
+                    expected_duration_s = max(e_sec - s_sec, 0.1)
+                elif total_duration_s:
+                    expected_duration_s = max(total_duration_s - s_sec, 0.1)
+            except Exception:
+                pass
 
         # 修改输出路径以支持分段 / Modify output path for segmenting
         if settings.get("process_mode") == "等分切割 (Split)":
@@ -325,13 +340,13 @@ class FFmpegEngine:
                 if (
                     line.startswith("out_time_ms=")
                     and progress_callback is not None
-                    and total_duration_s is not None
-                    and total_duration_s > 0
+                    and expected_duration_s is not None
+                    and expected_duration_s > 0
                 ):
                     try:
                         out_time_us = int(line.split("=", 1)[1])
                         out_time_s = out_time_us / 1_000_000.0
-                        percentage = min((out_time_s / total_duration_s) * 100.0, 100.0)
+                        percentage = min((out_time_s / expected_duration_s) * 100.0, 100.0)
                         progress_callback(percentage)
                     except (ValueError, IndexError):
                         pass

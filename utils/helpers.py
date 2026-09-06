@@ -47,53 +47,92 @@ def format_time(seconds: float) -> str:
     return f"{hours:02d}:{minutes:02d}:{secs:02d}"
 
 
+def normalize_time_str(time_str: str) -> str:
+    """
+    将用户输入的各种时间格式规整化为标准的 HH:MM:SS 或 HH:MM:SS.ms 格式。
+    支持输入示例：
+      - "14", "14s", "14秒" -> "00:00:14"
+      - "01:30" (分:秒) -> "00:01:30"
+      - "00:00:14" (时:分:秒) -> "00:00:14"
+      - 中文全角冒号 "00：00：14" -> "00:00:14"
+    """
+    time_str = time_str.strip()
+    if not time_str:
+        return ""
+    
+    # 替换中文全角冒号及常见后缀
+    cleaned = (
+        time_str.replace("：", ":")
+        .replace("秒", "")
+        .replace("s", "")
+        .replace("S", "")
+        .strip()
+    )
+    
+    parts = cleaned.split(":")
+    try:
+        if len(parts) == 1:
+            total_sec = float(parts[0])
+        elif len(parts) == 2:
+            total_sec = int(parts[0]) * 60.0 + float(parts[1])
+        elif len(parts) == 3:
+            total_sec = int(parts[0]) * 3600.0 + int(parts[1]) * 60.0 + float(parts[2])
+        else:
+            raise ValueError(f"时间格式无效 / Invalid time format: '{time_str}'")
+    except ValueError as e:
+        raise ValueError(f"无法解析时间数值 / Failed to parse time: '{time_str}'") from e
+
+    if total_sec < 0:
+        raise ValueError(f"时间不能为负数 / Time cannot be negative: '{time_str}'")
+
+    hours = int(total_sec // 3600)
+    minutes = int((total_sec % 3600) // 60)
+    seconds = total_sec % 60
+    if seconds.is_integer():
+        return f"{hours:02d}:{minutes:02d}:{int(seconds):02d}"
+    else:
+        return f"{hours:02d}:{minutes:02d}:{seconds:06.3f}"
+
+
 def parse_time(time_str: str) -> float:
     """
-    将 HH:MM:SS 或 HH:MM:SS.ms 格式的字符串转换为总秒数。
-    Convert a time string in HH:MM:SS or HH:MM:SS.ms format to total seconds.
-
-    Args:
-        time_str: 时间字符串 / Time string, e.g. "01:23:45" or "01:23:45.500".
-
-    Returns:
-        总秒数 / Total seconds as a float.
-
-    Raises:
-        ValueError: 格式不正确时抛出 / If the format is invalid.
-
-    Examples:
-        >>> parse_time("01:23:45")
-        5025.0
-        >>> parse_time("00:00:30.500")
-        30.5
+    将时间字符串转换为总秒数。支持 HH:MM:SS, MM:SS, 纯数字秒数及全角冒号。
+    Convert a time string to total seconds. Supports HH:MM:SS, MM:SS, raw seconds, and full-width colons.
     """
     time_str = time_str.strip()
     if not time_str:
         raise ValueError("时间字符串为空 / Time string is empty")
 
-    parts = time_str.split(":")
-    if len(parts) != 3:
-        raise ValueError(
-            f"时间格式无效，应为 HH:MM:SS / Invalid time format, expected HH:MM:SS: '{time_str}'"
-        )
+    # 替换中文全角冒号及常见后缀
+    cleaned = (
+        time_str.replace("：", ":")
+        .replace("秒", "")
+        .replace("s", "")
+        .replace("S", "")
+        .strip()
+    )
 
+    parts = cleaned.split(":")
     try:
-        hours = int(parts[0])
-        minutes = int(parts[1])
-        seconds = float(parts[2])  # 支持小数秒 / Supports fractional seconds
+        if len(parts) == 1:
+            total_sec = float(parts[0])
+        elif len(parts) == 2:
+            total_sec = int(parts[0]) * 60.0 + float(parts[1])
+        elif len(parts) == 3:
+            total_sec = int(parts[0]) * 3600.0 + int(parts[1]) * 60.0 + float(parts[2])
+        else:
+            raise ValueError(
+                f"时间格式无效，请输入如 00:00:14 或 14 / Invalid time format: '{time_str}'"
+            )
     except ValueError as e:
         raise ValueError(
             f"时间数值解析失败 / Failed to parse time values: '{time_str}'"
         ) from e
 
-    if hours < 0 or minutes < 0 or seconds < 0:
+    if total_sec < 0:
         raise ValueError(f"时间不能为负数 / Time values cannot be negative: '{time_str}'")
-    if minutes >= 60 or seconds >= 60:
-        raise ValueError(
-            f"分或秒超出范围 / Minutes or seconds out of range: '{time_str}'"
-        )
 
-    return hours * 3600.0 + minutes * 60.0 + seconds
+    return total_sec
 
 
 # ---------------------------------------------------------------------------
